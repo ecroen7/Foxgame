@@ -311,15 +311,36 @@
   let muted = false;
 
   function ensureAudio() {
-    if (audioCtx) return;
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    musicGain = audioCtx.createGain();
-    musicGain.gain.value = 0.18;
-    musicGain.connect(audioCtx.destination);
-    sfxGain = audioCtx.createGain();
-    sfxGain.gain.value = 0.35;
-    sfxGain.connect(audioCtx.destination);
+    if (audioCtx || audioUnavailable) return;
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      musicGain = audioCtx.createGain();
+      musicGain.gain.value = 0.25;
+      musicGain.connect(audioCtx.destination);
+      sfxGain = audioCtx.createGain();
+      sfxGain.gain.value = 0.4;
+      sfxGain.connect(audioCtx.destination);
+      // iOS unlock trick: play a silent buffer synchronously inside the gesture handler.
+      const unlockBuffer = audioCtx.createBuffer(1, 1, 22050);
+      const unlockSource = audioCtx.createBufferSource();
+      unlockSource.buffer = unlockBuffer;
+      unlockSource.connect(audioCtx.destination);
+      unlockSource.start(0);
+    } catch (err) {
+      audioUnavailable = true;
+      audioCtx = null;
+    }
   }
+  let audioUnavailable = false;
+
+  function resumeAudioIfNeeded() {
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+  ['pointerdown', 'touchend', 'click'].forEach((evt) => {
+    document.addEventListener(evt, resumeAudioIfNeeded, { passive: true });
+  });
 
   function tone(freq, startTime, duration, type, gainNode, peak) {
     const osc = audioCtx.createOscillator();
@@ -360,10 +381,14 @@
 
   function startMusic() {
     ensureAudio();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (!audioCtx) return;
     if (musicTimer) return;
     musicStep = 0;
-    scheduleMusicLoop();
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().then(scheduleMusicLoop).catch(scheduleMusicLoop);
+    } else {
+      scheduleMusicLoop();
+    }
   }
 
   function stopMusic() {
