@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2b1b4d">
+<title>Fox Tickle: NYC</title>
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23ff8a3d'/%3E%3Ctext x='50' y='68' font-size='60' text-anchor='middle'%3E🦊%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; touch-action: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: #0d0620;
+    font-family: -apple-system, BlinkMacSystemFont, 'Avenir Next', 'Segoe UI', sans-serif;
+    overscroll-behavior: none;
+  }
+  #game {
+    position: fixed; inset: 0;
+    width: 100vw; height: 100dvh;
+    overflow: hidden;
+    background: linear-gradient(180deg, #2b1b4d 0%, #4a2c6d 35%, #7a3f6d 60%, #c96a4e 100%);
+  }
+
+  /* ---------- Skyline ---------- */
+  #skyline {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    height: 46%;
+    display: flex; align-items: flex-end;
+    pointer-events: none;
+  }
+  .bldg {
+    flex: 0 0 auto;
+    background: #1b1030;
+    position: relative;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.02);
+  }
+  .bldg .win {
+    position: absolute; width: 6%; height: 3.2%;
+    background: #ffd97a;
+    opacity: 0.85;
+  }
+  .street {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 14%;
+    background: #150a26;
+    border-top: 3px solid #3a2a55;
+  }
+  .street::after {
+    content: ""; position: absolute; top: 46%; left: 0; right: 0; height: 4px;
+    background: repeating-linear-gradient(90deg, #f4e04d 0 6%, transparent 6% 12%);
+    opacity: 0.8;
+  }
+  .moon {
+    position: absolute; top: 6%; right: 10%; width: 14vw; height: 14vw; max-width: 90px; max-height: 90px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fff8e0, #ffe9a8 60%, #f7d477 100%);
+    box-shadow: 0 0 40px 12px rgba(255, 233, 168, 0.35);
+  }
+  .star { position: absolute; background: #fff; border-radius: 50%; opacity: 0.8; }
+
+  /* ---------- HUD ---------- */
+  #hud {
+    position: absolute; top: 0; left: 0; right: 0;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    padding: max(12px, env(safe-area-inset-top)) 16px 0 16px;
+    pointer-events: none; z-index: 30;
+  }
+  .pill {
+    background: rgba(20, 10, 35, 0.55);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 999px;
+    padding: 8px 16px;
+    color: #fff;
+    font-weight: 700;
+    font-size: 16px;
+    display: flex; align-items: center; gap: 6px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+  }
+  #muteBtn {
+    pointer-events: auto;
+    background: rgba(20, 10, 35, 0.55);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 999px;
+    width: 42px; height: 42px;
+    color: #fff; font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+
+  /* ---------- Sprites ---------- */
+  .fox {
+    position: absolute;
+    font-size: 46px;
+    line-height: 1;
+    transform-origin: center;
+    filter: drop-shadow(0 6px 6px rgba(0,0,0,0.4));
+    cursor: pointer;
+    z-index: 10;
+    will-change: transform, left, top;
+  }
+  .fox .bubble {
+    position: absolute;
+    top: -30px; left: 50%;
+    transform: translateX(-50%) scale(0);
+    background: #fff;
+    color: #7a3f00;
+    font-size: 13px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 12px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+  }
+  @keyframes popBubble {
+    0% { transform: translateX(-50%) scale(0); opacity: 0; }
+    30% { transform: translateX(-50%) scale(1.15); opacity: 1; }
+    70% { transform: translateX(-50%) scale(1); opacity: 1; }
+    100% { transform: translateX(-50%) scale(0.8) translateY(-14px); opacity: 0; }
+  }
+  .fox.laughing { animation: laughWiggle 0.5s ease-in-out 2; }
+  @keyframes laughWiggle {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    25% { transform: rotate(-18deg) scale(1.2); }
+    75% { transform: rotate(18deg) scale(1.2); }
+  }
+  .fox.fleeing { transition: left 0.5s ease-out, top 0.5s ease-out, opacity 0.4s ease-in 0.35s; opacity: 0; }
+
+  #cat {
+    position: absolute;
+    font-size: 52px;
+    z-index: 20;
+    pointer-events: none;
+    transform: translate(-50%, -55%);
+    filter: drop-shadow(0 6px 6px rgba(0,0,0,0.4));
+    transition: transform 0.12s ease-out;
+  }
+  #cat.pounce { transform: translate(-50%, -55%) scale(1.3) rotate(-10deg); }
+
+  .puff {
+    position: absolute;
+    font-size: 22px;
+    pointer-events: none;
+    z-index: 15;
+    animation: puffUp 0.7s ease-out forwards;
+  }
+  @keyframes puffUp {
+    0% { opacity: 1; transform: translate(-50%, -50%) scale(0.6); }
+    100% { opacity: 0; transform: translate(-50%, -140%) scale(1.6); }
+  }
+
+  .heart {
+    position: absolute;
+    font-size: 18px;
+    pointer-events: none;
+    z-index: 25;
+    animation: heartFloat 0.9s ease-out forwards;
+  }
+  @keyframes heartFloat {
+    0% { opacity: 1; transform: translate(-50%, 0) scale(0.5); }
+    60% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -70px) scale(1.1); }
+  }
+
+  /* ---------- Overlays ---------- */
+  .overlay {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(10, 5, 20, 0.72);
+    backdrop-filter: blur(4px);
+    z-index: 50;
+    text-align: center;
+    padding: 24px;
+    color: #fff;
+  }
+  .overlay h1 {
+    font-size: clamp(28px, 8vw, 44px);
+    margin: 0 0 6px 0;
+    text-shadow: 0 4px 10px rgba(0,0,0,0.4);
+  }
+  .overlay .emojis { font-size: clamp(40px, 12vw, 60px); margin-bottom: 10px; }
+  .overlay p { opacity: 0.85; max-width: 320px; line-height: 1.5; margin: 8px 0 22px; }
+  .bigscore { font-size: clamp(48px, 16vw, 80px); font-weight: 800; margin: 4px 0 18px; }
+  button.playBtn {
+    font-size: 20px; font-weight: 800;
+    padding: 16px 42px;
+    border: none; border-radius: 999px;
+    background: linear-gradient(135deg, #ff8a3d, #ff5e7a);
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(255, 90, 90, 0.35);
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  button.playBtn:active { transform: scale(0.96); }
+  .hint { margin-top: 14px; font-size: 13px; opacity: 0.6; }
+</style>
+</head>
+<body>
+<div id="game">
+  <div class="moon"></div>
+  <div id="stars"></div>
+  <div id="skyline"></div>
+  <div class="street"></div>
+
+  <div id="hud">
+    <div class="pill">🐾 <span id="scoreVal">0</span></div>
+    <div class="pill">⏱️ <span id="timeVal">30</span>s</div>
+    <button id="muteBtn">🔊</button>
+  </div>
+
+  <div id="cat">🐱</div>
+
+  <div id="startOverlay" class="overlay">
+    <div class="emojis">🐱💨🦊</div>
+    <h1>Fox Tickle: NYC</h1>
+    <p>Tap the foxes running around the city to tickle them and make them laugh! Score as many giggles as you can before time runs out.</p>
+    <button class="playBtn" id="startBtn">Play</button>
+    <div class="hint">Tap anywhere to pounce • Add to Home Screen for full screen</div>
+  </div>
+
+  <div id="endOverlay" class="overlay" style="display:none;">
+    <div class="emojis">😹🎉</div>
+    <h1>Time's up!</h1>
+    <div class="bigscore"><span id="finalScore">0</span> giggles</div>
+    <p id="ratingText"></p>
+    <button class="playBtn" id="againBtn">Play Again</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const game = document.getElementById('game');
+  const cat = document.getElementById('cat');
+  const skyline = document.getElementById('skyline');
+  const starsWrap = document.getElementById('stars');
+  const scoreVal = document.getElementById('scoreVal');
+  const timeVal = document.getElementById('timeVal');
+  const startOverlay = document.getElementById('startOverlay');
+  const endOverlay = document.getElementById('endOverlay');
+  const startBtn = document.getElementById('startBtn');
+  const againBtn = document.getElementById('againBtn');
+  const finalScore = document.getElementById('finalScore');
+  const ratingText = document.getElementById('ratingText');
+  const muteBtn = document.getElementById('muteBtn');
+
+  const GAME_TIME = 30;
+  let score = 0;
+  let timeLeft = GAME_TIME;
+  let running = false;
+  let timerId = null;
+  let spawnId = null;
+  let foxes = [];
+  let foxSeq = 0;
+
+  /* ---------------- Build skyline ---------------- */
+  function buildSkyline() {
+    skyline.innerHTML = '';
+    const n = 14;
+    for (let i = 0; i < n; i++) {
+      const b = document.createElement('div');
+      b.className = 'bldg';
+      const w = 5 + Math.random() * 6;
+      const h = 30 + Math.random() * 70;
+      b.style.width = w + 'vw';
+      b.style.height = h + '%';
+      const winCount = Math.floor(Math.random() * 10) + 4;
+      for (let j = 0; j < winCount; j++) {
+        if (Math.random() < 0.55) {
+          const win = document.createElement('div');
+          win.className = 'win';
+          win.style.left = (10 + Math.random() * 75) + '%';
+          win.style.top = (8 + Math.random() * 80) + '%';
+          win.style.opacity = (0.3 + Math.random() * 0.6).toFixed(2);
+          b.appendChild(win);
+        }
+      }
+      skyline.appendChild(b);
+    }
+  }
+
+  function buildStars() {
+    starsWrap.innerHTML = '';
+    for (let i = 0; i < 40; i++) {
+      const s = document.createElement('div');
+      s.className = 'star';
+      const size = Math.random() * 2 + 1;
+      s.style.width = size + 'px';
+      s.style.height = size + 'px';
+      s.style.left = Math.random() * 100 + '%';
+      s.style.top = Math.random() * 45 + '%';
+      s.style.opacity = (Math.random() * 0.7 + 0.2).toFixed(2);
+      starsWrap.appendChild(s);
+    }
+  }
+  buildSkyline();
+  buildStars();
+
+  /* ---------------- Audio (Web Audio API synthesized soundtrack + SFX) ---------------- */
+  let audioCtx = null;
+  let musicGain = null;
+  let sfxGain = null;
+  let musicTimer = null;
+  let muted = false;
+
+  function ensureAudio() {
+    if (audioCtx) return;
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    musicGain = audioCtx.createGain();
+    musicGain.gain.value = 0.18;
+    musicGain.connect(audioCtx.destination);
+    sfxGain = audioCtx.createGain();
+    sfxGain.gain.value = 0.35;
+    sfxGain.connect(audioCtx.destination);
+  }
+
+  function tone(freq, startTime, duration, type, gainNode, peak) {
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type || 'triangle';
+    osc.frequency.setValueAtTime(freq, startTime);
+    g.gain.setValueAtTime(0.0001, startTime);
+    g.gain.exponentialRampToValueAtTime(peak || 0.6, startTime + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+    osc.connect(g);
+    g.connect(gainNode);
+    osc.start(startTime);
+    osc.stop(startTime + duration + 0.02);
+  }
+
+  // Cute looping chiptune melody (pentatonic, playful)
+  const MELODY = [
+    659.25, 783.99, 880.00, 783.99, 659.25, 587.33, 523.25, 587.33,
+    659.25, 659.25, 783.99, 880.00, 987.77, 880.00, 783.99, 659.25
+  ];
+  const BASS = [261.63, 0, 329.63, 0, 349.23, 0, 293.66, 0];
+  const NOTE_DUR = 0.22;
+  let musicStep = 0;
+
+  function scheduleMusicLoop() {
+    if (!audioCtx || muted) return;
+    const now = audioCtx.currentTime + 0.05;
+    for (let i = 0; i < 8; i++) {
+      const t = now + i * NOTE_DUR;
+      const note = MELODY[musicStep % MELODY.length];
+      tone(note, t, NOTE_DUR * 0.9, 'triangle', musicGain, 0.5);
+      const bass = BASS[i % BASS.length];
+      if (bass) tone(bass, t, NOTE_DUR * 0.95, 'sine', musicGain, 0.35);
+      musicStep++;
+    }
+    musicTimer = setTimeout(scheduleMusicLoop, 8 * NOTE_DUR * 1000);
+  }
+
+  function startMusic() {
+    ensureAudio();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (musicTimer) return;
+    musicStep = 0;
+    scheduleMusicLoop();
+  }
+
+  function stopMusic() {
+    if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
+  }
+
+  function playLaughSfx() {
+    if (!audioCtx || muted) return;
+    const now = audioCtx.currentTime;
+    const notes = [880, 1046.5, 1318.5];
+    notes.forEach((f, i) => tone(f, now + i * 0.07, 0.14, 'square', sfxGain, 0.3));
+  }
+
+  function playPounceSfx() {
+    if (!audioCtx || muted) return;
+    const now = audioCtx.currentTime;
+    tone(200, now, 0.08, 'sawtooth', sfxGain, 0.2);
+  }
+
+  function playCountdownBeep() {
+    if (!audioCtx || muted) return;
+    tone(440, audioCtx.currentTime, 0.12, 'sine', sfxGain, 0.25);
+  }
+
+  function playEndFanfare() {
+    if (!audioCtx || muted) return;
+    const now = audioCtx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, now + i * 0.13, 0.3, 'triangle', sfxGain, 0.4));
+  }
+
+  muteBtn.addEventListener('click', () => {
+    muted = !muted;
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+    if (muted) { stopMusic(); } else if (running) { startMusic(); }
+  });
+
+  /* ---------------- Cat cursor follows touch/mouse ---------------- */
+  function moveCat(x, y) {
+    cat.style.left = x + 'px';
+    cat.style.top = y + 'px';
+  }
+  function pouncePulse() {
+    cat.classList.add('pounce');
+    setTimeout(() => cat.classList.remove('pounce'), 140);
+  }
+
+  function playAreaBounds() {
+    const rect = game.getBoundingClientRect();
+    return { w: rect.width, h: rect.height };
+  }
+
+  game.addEventListener('pointerdown', (e) => {
+    ensureAudio();
+    moveCat(e.clientX, e.clientY);
+    pouncePulse();
+    playPounceSfx();
+  });
+  game.addEventListener('pointermove', (e) => {
+    if (e.pressure > 0 || e.pointerType === 'mouse') moveCat(e.clientX, e.clientY);
+  });
+
+  // Center cat initially
+  window.addEventListener('load', () => {
+    const { w, h } = playAreaBounds();
+    moveCat(w / 2, h * 0.6);
+  });
+
+  /* ---------------- Fox spawning & behavior ---------------- */
+  const FOX_EMOJI = '🦊';
+  const LAUGH_WORDS = ['Hehe!', 'Haha!', 'Tee-hee!', 'Yip!', 'Squee!'];
+
+  function spawnFox() {
+    if (!running) return;
+    const { w, h } = playAreaBounds();
+    const el = document.createElement('div');
+    el.className = 'fox';
+    const id = ++foxSeq;
+    el.dataset.id = id;
+    el.textContent = FOX_EMOJI;
+
+    const groundMax = h * 0.82;
+    const groundMin = h * 0.35;
+    const startX = Math.random() * (w - 50) + 10;
+    const startY = groundMin + Math.random() * (groundMax - groundMin);
+    el.style.left = startX + 'px';
+    el.style.top = startY + 'px';
+    el.style.transform = 'translate(-50%, -50%)';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    el.appendChild(bubble);
+
+    game.appendChild(el);
+
+    const foxObj = {
+      id, el, x: startX, y: startY, w, h,
+      vx: (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 1.1),
+      vy: (Math.random() < 0.5 ? -1 : 1) * (0.2 + Math.random() * 0.4),
+      alive: true,
+      laughing: false,
+      wanderTimer: 0
+    };
+    foxes.push(foxObj);
+
+    el.addEventListener('pointerdown', (ev) => {
+      ev.stopPropagation();
+      tickleFox(foxObj);
+    });
+
+    // auto-remove if not tapped within a while
+    foxObj.despawnTimeout = setTimeout(() => {
+      if (foxObj.alive && !foxObj.laughing) removeFox(foxObj, false);
+    }, 6000 + Math.random() * 2000);
+  }
+
+  function removeFox(foxObj, laughed) {
+    if (!foxObj.alive) return;
+    foxObj.alive = false;
+    clearTimeout(foxObj.despawnTimeout);
+    const el = foxObj.el;
+    el.classList.add('fleeing');
+    const { w, h } = playAreaBounds();
+    const dx = (foxObj.x < w / 2) ? -80 : 80;
+    el.style.left = (foxObj.x + dx) + 'px';
+    setTimeout(() => { el.remove(); }, 500);
+    foxes = foxes.filter(f => f !== foxObj);
+  }
+
+  function spawnPuff(x, y) {
+    const p = document.createElement('div');
+    p.className = 'puff';
+    p.textContent = '💨';
+    p.style.left = x + 'px';
+    p.style.top = y + 'px';
+    game.appendChild(p);
+    setTimeout(() => p.remove(), 700);
+  }
+
+  function spawnHeart(x, y) {
+    const h = document.createElement('div');
+    h.className = 'heart';
+    h.textContent = Math.random() < 0.5 ? '💕' : '😹';
+    h.style.left = x + 'px';
+    h.style.top = (y - 20) + 'px';
+    game.appendChild(h);
+    setTimeout(() => h.remove(), 900);
+  }
+
+  function tickleFox(foxObj) {
+    if (!foxObj.alive || foxObj.laughing) return;
+    foxObj.laughing = true;
+    clearTimeout(foxObj.despawnTimeout);
+
+    const el = foxObj.el;
+    el.classList.add('laughing');
+    const bubble = el.querySelector('.bubble');
+    bubble.textContent = LAUGH_WORDS[Math.floor(Math.random() * LAUGH_WORDS.length)];
+    bubble.style.animation = 'popBubble 0.9s ease-out forwards';
+
+    playLaughSfx();
+    spawnHeart(foxObj.x, foxObj.y);
+    spawnPuff(foxObj.x, foxObj.y);
+
+    score += 1;
+    scoreVal.textContent = score;
+    scoreVal.parentElement.style.transform = 'scale(1.15)';
+    setTimeout(() => { scoreVal.parentElement.style.transform = 'scale(1)'; }, 150);
+
+    setTimeout(() => removeFox(foxObj, true), 650);
+  }
+
+  /* ---------------- Movement loop ---------------- */
+  let lastFrame = null;
+  function animate(ts) {
+    if (!running) return;
+    if (lastFrame == null) lastFrame = ts;
+    const dt = Math.min(40, ts - lastFrame);
+    lastFrame = ts;
+
+    const { w, h } = playAreaBounds();
+    const groundMax = h * 0.82;
+    const groundMin = h * 0.35;
+
+    for (const f of foxes) {
+      if (f.laughing || !f.alive) continue;
+      f.wanderTimer -= dt;
+      if (f.wanderTimer <= 0) {
+        f.vx = (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 1.2);
+        f.vy = (Math.random() < 0.5 ? -1 : 1) * (0.15 + Math.random() * 0.35);
+        f.wanderTimer = 900 + Math.random() * 1400;
+      }
+      f.x += f.vx * (dt / 16);
+      f.y += f.vy * (dt / 16);
+      if (f.x < 24) { f.x = 24; f.vx *= -1; }
+      if (f.x > w - 24) { f.x = w - 24; f.vx *= -1; }
+      if (f.y < groundMin) { f.y = groundMin; f.vy *= -1; }
+      if (f.y > groundMax) { f.y = groundMax; f.vy *= -1; }
+
+      f.el.style.left = f.x + 'px';
+      f.el.style.top = f.y + 'px';
+      const scale = 0.75 + (f.y - groundMin) / (groundMax - groundMin) * 0.55;
+      const flip = f.vx < 0 ? -1 : 1;
+      f.el.style.transform = `translate(-50%, -50%) scaleX(${flip * scale}) scaleY(${scale})`;
+      f.el.style.zIndex = String(10 + Math.round(f.y));
+    }
+
+    requestAnimationFrame(animate);
+  }
+
+  /* ---------------- Game flow ---------------- */
+  function resetGame() {
+    foxes.forEach(f => { clearTimeout(f.despawnTimeout); f.el.remove(); });
+    foxes = [];
+    score = 0;
+    timeLeft = GAME_TIME;
+    scoreVal.textContent = '0';
+    timeVal.textContent = String(GAME_TIME);
+  }
+
+  function startGame() {
+    resetGame();
+    running = true;
+    lastFrame = null;
+    startOverlay.style.display = 'none';
+    endOverlay.style.display = 'none';
+    ensureAudio();
+    startMusic();
+
+    requestAnimationFrame(animate);
+
+    spawnId = setInterval(() => {
+      if (foxes.length < 5) spawnFox();
+    }, 850);
+    spawnFox();
+    spawnFox();
+
+    timerId = setInterval(() => {
+      timeLeft -= 1;
+      timeVal.textContent = String(Math.max(0, timeLeft));
+      if (timeLeft <= 5 && timeLeft > 0) playCountdownBeep();
+      if (timeLeft <= 0) endGame();
+    }, 1000);
+  }
+
+  function endGame() {
+    running = false;
+    clearInterval(timerId);
+    clearInterval(spawnId);
+    stopMusic();
+    playEndFanfare();
+
+    foxes.forEach(f => { clearTimeout(f.despawnTimeout); });
+
+    finalScore.textContent = String(score);
+    let rating;
+    if (score >= 20) rating = "Purrfect! You're the top cat of NYC! 🏆";
+    else if (score >= 12) rating = "Great chase! The foxes are giggling all the way home. 🦊";
+    else if (score >= 6) rating = "Nice work — a promising alley cat! 🐾";
+    else rating = "Warm up those paws and try again! 🐈";
+    ratingText.textContent = rating;
+
+    endOverlay.style.display = 'flex';
+  }
+
+  startBtn.addEventListener('click', startGame);
+  againBtn.addEventListener('click', startGame);
+
+  window.addEventListener('resize', () => {
+    buildSkyline();
+  });
+
+  // Prevent iOS double-tap zoom / bounce scrolling
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
+  document.addEventListener('touchmove', (e) => { if (e.scale !== 1) e.preventDefault(); }, { passive: false });
+})();
+</script>
+</body>
+</html>
