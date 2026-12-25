@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sofa Summit</title>
+<meta name="claude:search" content="Sofa Summit is a 3D toy car track builder and racing game. You snap together slopes, loops, spirals, corkscrews, jumps and boosters across a giant sunny living room, then launch little cars from a tower of books and watch them make it or fly off. Teal walls, a patterned rug, yellow track, a plush fox on the sofa. Also: marble run, stunt track, coaster builder, sandbox physics toy.">
+<meta name="theme-color" content="#16494b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="building">
+<canvas id="view" tabindex="-1" aria-label="The living room with your track in it. Drag to look around, tap a piece to change it."></canvas>
+<p id="loading">Getting the toy box out</p>
+
+<header id="bar">
+  <h1>Sofa Summit</h1>
+  <button id="bTracks" class="chip" type="button"><span id="trackName">Track</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></button>
+  <nav id="tools" aria-label="Tools"></nav>
+</header>
+
+<p id="plan" role="status"></p>
+
+<section id="edit" aria-label="Selected piece">
+  <div class="top">
+    <button id="bPrev" class="icon" type="button" aria-label="Previous piece"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h2 id="editName">Piece</h2>
+    <button id="bNext" class="icon" type="button" aria-label="Next piece"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <div id="knobs"></div>
+  <div class="acts">
+    <button id="bFlip" type="button">Flip side</button>
+    <button id="bCopy" type="button">Copy</button>
+    <button id="bDelete" type="button">Remove</button>
+  </div>
+</section>
+
+<footer id="tray">
+  <div id="pieces" aria-label="Pieces to add"></div>
+  <div id="go">
+    <button id="bGarage" type="button" aria-label="Choose a car"><img id="carPic" alt=""><span id="carName">Comet</span></button>
+    <button id="bLaunch" type="button">Launch</button>
+  </div>
+</footer>
+
+<section id="hud" hidden aria-label="Run">
+  <div id="dial"><b id="speed">0</b><span>km/h scale</span><i id="clock">0.0 s</i></div>
+  <ol id="feed" aria-live="polite"></ol>
+  <ol id="board" hidden></ol>
+  <div id="cams">
+    <div id="camModes" role="group" aria-label="Camera"></div>
+    <button id="bSlow" type="button" aria-pressed="false">Slow motion</button>
+    <button id="bStop" type="button">Stop</button>
+  </div>
+</section>
+
+<section id="result" hidden aria-labelledby="rTitle">
+  <h2 id="rTitle"></h2>
+  <p id="rTip"></p>
+  <dl id="rStats"></dl>
+  <ol id="rList"></ol>
+  <p id="rGoals"></p>
+  <div class="acts">
+    <button id="bAgain" type="button">Run again</button>
+    <button id="bFix" type="button">Fix that piece</button>
+    <button id="bBuild" type="button">Keep building</button>
+  </div>
+</section>
+
+<dialog id="dTracks" aria-labelledby="dtT">
+  <form method="dialog"><h2 id="dtT">Tracks</h2><button class="icon" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
+  <div class="row"><input id="nameIn" type="text" maxlength="40" aria-label="Track name" autocomplete="off"><button id="bSave" type="button">Save</button></div>
+  <h3>Your tracks</h3><ul id="mine" class="list"></ul>
+  <h3>In the box</h3><ul id="presets" class="list"></ul>
+  <button id="bBlank" type="button" class="wide">Start an empty track</button>
+  <h3>Share</h3>
+  <p>Copy this track as a code, or paste one from a friend.</p>
+  <div class="row"><input id="codeIn" type="text" spellcheck="false" autocomplete="off" aria-label="Track code"><button id="bCopyCode" type="button">Copy</button><button id="bLoadCode" type="button">Load</button></div>
+  <p id="codeMsg" role="status"></p>
+</dialog>
+
+<dialog id="dGarage" aria-labelledby="dgT">
+  <form method="dialog"><h2 id="dgT">Garage</h2><button class="icon" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
+  <div id="cars"></div>
+  <button id="bRace" type="button" class="wide">Race all five</button>
+  <h3>Track colour</h3><div id="paints" role="group" aria-label="Track colour"></div>
+</dialog>
+
+<dialog id="dGoals" aria-labelledby="doT">
+  <form method="dialog"><h2 id="doT">Goals</h2><button class="icon" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
+  <ul id="goals"></ul>
+  <h3>House records</h3><dl id="records"></dl>
+</dialog>
+
+<dialog id="dHelp" aria-labelledby="dhT">
+  <form method="dialog"><h2 id="dhT">How to build</h2><button class="icon" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
+  <ul class="tips">
+    <li>Tap a piece in the tray and it snaps on after the selected one. The pink arrow shows where.</li>
+    <li>Tap any piece of track to change its size, flip it or remove it.</li>
+    <li>Cars run on height. A loop needs a drop of about three times its radius to get round.</li>
+    <li>Bank your curves. Flat, tight curves throw fast cars off.</li>
+    <li>The stripe down the track shows speed: blue is slow, white is quick, red is flying. The pin marks where the car will come off.</li>
+    <li>Red track is touching the floor, a wall or another piece. Cars crash there.</li>
+  </ul>
+  <h3>Looking around</h3>
+  <p>Drag to turn. Pinch or scroll to zoom. Use two fingers, or hold Shift, to slide.</p>
+  <h3>Keyboard</h3>
+  <dl class="keys"><dt>Space</dt><dd>Launch or stop</dd><dt>Left, Right</dt><dd>Pick a piece</dd><dt>Delete</dt><dd>Remove it</dd><dt>Ctrl Z, Ctrl Y</dt><dd>Undo, redo</dd><dt>C</dt><dd>Change camera</dd><dt>S</dt><dd>Slow motion</dd><dt>F</dt><dd>See the whole track</dd></dl>
+</dialog>
+
+<script src="vendor/three.min.js"></script>
+<script src="track.js"></script>
+<script src="scene.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
