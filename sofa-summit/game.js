@@ -142,7 +142,8 @@
     const shared = { smashed: new Set() };
     const order = ids.length > 1 ? ids.map(id => [id, T.forecast(L, id)]).sort((a, b) => (a[1].time || 99) - (b[1].time || 99)).map(x => x[0]) : ids;
     running = { runs: order.map((id, i) => Object.assign(new T.Run(L, id, shared), { wait: i * 0.8 })), order, acc: 0, over: 0, race: order.length > 1, follow: Math.max(0, order.indexOf(me.car)), said: false };
-    stage.setCars(order); stage.restoreBlocks(); stage.clearBits(); stage.setMode(me.cam);
+    stage.build(L, { paint: me.paint, selected: sel, plain: true });   // no highlight while racing
+    stage.setCars(order); stage.clearBits(); stage.setMode(me.cam);
     if (me.cam === 'orbit') stage.fit();
     document.body.classList.replace('building', 'running'); show('hud', true); show('result', false); show('board', running.race); $('feed').innerHTML = ''; result = null;
     camButtons(); measure();
@@ -151,8 +152,8 @@
     if (!running) return;
     running = null; result = null; Sound.rolling(0, false);
     document.body.classList.replace('running', 'building'); show('hud', false); show('result', false);
-    stage.restoreBlocks(); stage.setMode('orbit'); stage.clearBits(); ready();
-    if (at != null) select(at, true); measure();
+    stage.setMode('orbit'); stage.clearBits(); ready();
+    select(at ?? sel, at != null); measure();
   }
   function ready() {   // your car waits at the gate
     const r = new T.Run(L, me.car); idle = [r]; stage.setCars([me.car]);

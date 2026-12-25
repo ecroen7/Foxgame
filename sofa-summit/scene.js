@@ -462,7 +462,7 @@
 
     function build(layout, opts) {
       L = layout; paintKey = opts.paint;
-      clear(trackG); trackMesh(opts.selected); props(); showPlan(opts.forecast);
+      clear(trackG); trackMesh(opts.plain ? -1 : opts.selected); props(); showPlan(opts.forecast);
       const q = L.S[L.pieces[opts.selected].i1]; markG.userData.y = q.p[1] + 1.1; markG.position.set(q.p[0], q.p[1] + 1.1, q.p[2]);
       // Light the track, and only the track, so shadows stay sharp
       const b = L.box, c = [0, 1, 2].map(i => (b.min[i] + b.max[i]) / 2), r = Math.max(24, Math.hypot(b.max[0] - b.min[0], b.max[1], b.max[2] - b.min[2]) / 2 + 6);
@@ -630,7 +630,7 @@
       r.dispose(); r.forceContextLoss(); return out;
     }
 
-    return { build, showPlan, setCars, frame, resize, fit, focus, shift, setMode, pick, fx, portraits, zoom, clearBits: () => { bits.length = 0; }, restoreBlocks: () => blocks.forEach(b => b.list.forEach(m => { m.visible = true; })), onTap: f => { onTap = f; }, get mode() { return cam.mode; }, cam, renderer };
+    return { build, showPlan, setCars, frame, resize, fit, focus, shift, setMode, pick, fx, portraits, zoom, clearBits: () => { bits.length = 0; }, onTap: f => { onTap = f; }, get mode() { return cam.mode; }, cam, renderer };
   }
 
   window.Stage = { create: createStage, PAINTS };
